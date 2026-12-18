@@ -52,6 +52,8 @@
   .co .bong{transform-box:fill-box;transform-origin:50% 100%;animation:bay var(--d,3s) ease-in-out infinite alternate;animation-delay:var(--t,0s)}
   @keyframes bay{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-5px) rotate(4deg)}}
   .stat .ct{font-size:13px;color:#5f6368;margin-top:2px}
+  .chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:11px;margin:5px 6px 0 0;background:#fef7e0;color:#b06000}
+  .chip.te{background:#e6f4ea;color:#137333}
   #giay{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
   .wrap{position:relative;z-index:1}
   .sk{display:inline-block;height:14px;border-radius:7px;vertical-align:middle;background:linear-gradient(90deg,#eceef1 25%,#f6f7f8 37%,#eceef1 63%);background-size:400% 100%;animation:sk 1.4s ease infinite}
@@ -67,7 +69,7 @@
   <div id="app">
   <p class="sub" id="sub"></p>
   <div class="stats">
-    <div class="stat con"><div class="l">🥳 Tổng số người<div class="ct" id="chitiet"></div></div><div class="v" id="nguoi"><span class="sk" style="width:70px"></span></div></div>
+    <div class="stat con"><div class="l">🍽️ Tổng số suất<div class="ct" id="chitiet"></div></div><div class="v" id="nguoi"><span class="sk" style="width:70px"></span></div></div>
     <div class="stat"><div class="l">Số lượt đăng ký</div><div class="v" id="luot"><span class="sk" style="width:40px"></span></div></div>
     <div class="stat"><div class="l">Tổng tiền đóng góp</div><div class="v" id="thu"><span class="sk" style="width:118px"></span></div></div>
   </div>
@@ -94,6 +96,7 @@
     });
   };
   var total = function (a) { return a.reduce(function (s, r) { return s + r.tien; }, 0); };
+  var soSuat = function (a) { return a.reduce(function (s, r) { return s + (r.lon || 0) + (r.tre || 0); }, 0); };
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -143,10 +146,10 @@
     var lon = 0, tre = 0;
     D.ungHo.forEach(function (r) { lon += r.lon || 0; tre += r.tre || 0; });
     if (D.coSoNguoi) {
-      $('nguoi').textContent = (lon + tre).toLocaleString('vi-VN') + ' người';
-      $('chitiet').textContent = lon + ' người lớn · ' + tre + ' trẻ em';
+      $('nguoi').textContent = (lon + tre).toLocaleString('vi-VN') + ' suất';
+      $('chitiet').textContent = lon + ' suất người lớn · ' + tre + ' suất trẻ em';
     } else {
-      $('nguoi').textContent = D.ungHo.length + ' người';
+      $('nguoi').textContent = D.ungHo.length + ' suất';
       $('chitiet').textContent = '';
     }
     $('luot').textContent = D.ungHo.length;
@@ -172,18 +175,17 @@
     var rs = D[tab].filter(function (r) { return match(r, q); });
     var label = 'lượt đăng ký';
     $('sum').innerHTML = q
-      ? 'Tìm thấy <b>' + rs.length + '</b> ' + label + (total(rs) ? ', cộng <b>' + money(total(rs)) + '</b>' : '')
+      ? 'Tìm thấy <b>' + rs.length + '</b> ' + label + (soSuat(rs) ? ', <b>' + soSuat(rs) + '</b> suất' : '') + (total(rs) ? ', cộng <b>' + money(total(rs)) + '</b>' : '')
       : 'Đã có <b>' + rs.length + '</b> lượt đăng ký. Gõ tên để kiểm tra mình đã có tên chưa. Hẹn gặp mọi người ở bữa tiệc! 🎉';
     if (!rs.length) { $('list').innerHTML = '<div class="empty">' + (q ? 'Không tìm thấy. Thử gõ ít chữ hơn, ví dụ chỉ một tên.' : 'Chưa có ai đăng ký.') + '</div>'; return; }
     var hieuUng = anim; anim = false;
     var cls = function (i) { return hieuUng && i < 25 ? ' fade" style="animation-delay:' + (i * 0.04).toFixed(2) + 's' : ''; };
     $('list').innerHTML = rs.map(function (r, i) {
       if (tab === 'ungHo') {
-        var sn = [];
-        if (r.lon) sn.push(r.lon + ' người lớn');
-        if (r.tre) sn.push(r.tre + ' trẻ em');
-        var m = [sn.join(', '), r.ghiChu].filter(Boolean).map(esc).join(' · ');
-        return '<div class="row' + cls(i) + '"><div class="s">' + esc(r.stt) + '</div><div class="b"><div class="n">' + esc(r.ten) + '</div>' + (m ? '<div class="m">' + m + '</div>' : '') +
+        var sn = (r.lon ? '<span class="chip">🍽️ ' + r.lon + ' suất người lớn</span>' : '') +
+                 (r.tre ? '<span class="chip te">🧒 ' + r.tre + ' suất trẻ em</span>' : '');
+        var m = esc(r.ghiChu);
+        return '<div class="row' + cls(i) + '"><div class="s">' + esc(r.stt) + '</div><div class="b"><div class="n">' + esc(r.ten) + '</div>' + (sn ? '<div>' + sn + '</div>' : '') + (m ? '<div class="m">' + m + '</div>' : '') +
                '</div><div class="a">' + (r.tien ? money(r.tien) : '') + '</div></div>';
       }
       var m2 = [r.ngay, r.hangMuc, r.nguoiNhan, r.ghiChu].filter(Boolean).map(esc).join(' · ');
